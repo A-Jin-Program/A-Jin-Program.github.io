@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0078d7">
+  <title>Windows 10 更新界面 · 模拟</title>
+
+  <style>
+    :root {
+      color-scheme: only light;
+      --win-blue: #0078d7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--win-blue);
+      color: #fff;
+      font-family:
+        "Segoe UI",
+        "Microsoft YaHei UI",
+        "Microsoft YaHei",
+        "PingFang SC",
+        sans-serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .screen {
+      position: relative;
+      width: 100%;
+      min-height: 100%;
+      background: var(--win-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: default;
+    }
+
+    .screen:fullscreen {
+      height: 100%;
+    }
+
+    .update {
+      width: 100%;
+      padding: 90px 22px;
+      text-align: center;
+      transform: translateY(-12px);
+    }
+
+    /*
+      五个独立圆点围绕同一圆心旋转。
+      通过错峰延迟、变速和短暂隐藏，
+      模拟 Windows 10 的加载动画，而非普通圆环。
+    */
+    .spinner {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 30px;
+    }
+
+    .orbit {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: rotate(225deg);
+      animation: orbit 4s infinite;
+      animation-delay: calc(var(--i) * 0.17s);
+    }
+
+    .orbit::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 21px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    @keyframes orbit {
+      0% {
+        transform: rotate(225deg);
+        opacity: 0;
+        animation-timing-function: ease-out;
+      }
+
+      0.1% {
+        opacity: 1;
+      }
+
+      7% {
+        transform: rotate(345deg);
+        animation-timing-function: linear;
+      }
+
+      30% {
+        transform: rotate(455deg);
+        animation-timing-function: ease-in-out;
+      }
+
+      39% {
+        transform: rotate(690deg);
+        animation-timing-function: linear;
+      }
+
+      70% {
+        transform: rotate(815deg);
+        opacity: 1;
+        animation-timing-function: ease-out;
+      }
+
+      75% {
+        transform: rotate(945deg);
+        opacity: 1;
+      }
+
+      76%,
+      100% {
+        transform: rotate(945deg);
+        opacity: 0;
+      }
+    }
+
+    .message {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.65;
+    }
+
+    .message p {
+      margin: 0;
+    }
+
+    .restart {
+      position: absolute;
+      right: 20px;
+      bottom: 9.3%;
+      left: 20px;
+      margin: 0;
+      text-align: center;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    /* 默认隐藏，不影响原始画面的观感。 */
+    .controls {
+      position: absolute;
+      z-index: 3;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      max-width: calc(100% - 32px);
+      padding: 10px 12px;
+      border: 1px solid #ffffff42;
+      border-radius: 5px;
+      background: #004c8aee;
+      box-shadow: 0 4px 20px #00356025;
+      font-size: 13px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s;
+    }
+
+    .controls.visible,
+    .controls:focus-within {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .controls button {
+      appearance: none;
+      padding: 6px 10px;
+      border: 1px solid #ffffff75;
+      border-radius: 3px;
+      background: transparent;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .controls button:hover {
+      background: #ffffff20;
+    }
+
+    .controls button:focus-visible,
+    .controls input:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 3px;
+    }
+
+    .controls label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .controls input {
+      width: 54px;
+      padding: 5px;
+      border: 1px solid #ffffff75;
+      border-radius: 3px;
+      background: #ffffff12;
+      color: white;
+      font: inherit;
+    }
+
+    .tag {
+      margin-right: 4px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    @media (max-width: 540px) {
+      .message {
+        font-size: 17px;
+        line-height: 1.8;
+      }
+
+      .restart {
+        font-size: 14px;
+      }
+
+      .spinner {
+        margin-bottom: 26px;
+      }
+
+      .update {
+        padding-right: 14px;
+        padding-left: 14px;
+      }
+
+      .controls {
+        top: 10px;
+        right: 10px;
+        max-width: calc(100% - 20px);
+      }
+
+      .tag {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main
+    class="screen"
+    id="screen"
+    aria-label="Windows 10 更新画面模拟，并非真实系统更新"
+  >
+    <section class="update">
+      <div class="spinner" aria-hidden="true">
+        <span class="orbit" style="--i: 0"></span>
+        <span class="orbit" style="--i: 1"></span>
+        <span class="orbit" style="--i: 2"></span>
+        <span class="orbit" style="--i: 3"></span>
+        <span class="orbit" style="--i: 4"></span>
+      </div>
+
+      <div class="message">
+        <p>正在进行更新 <span id="progress">0</span>%</p>
+        <p>请不要关闭你的电脑。这需要一段时间。</p>
+      </div>
+    </section>
+
+    <p class="restart">你的电脑将重启几次</p>
+
+    <aside class="controls" id="controls" aria-label="模拟设置">
+      <span class="tag">仅模拟，不会更新或重启电脑</span>
+
+      <label>
+        进度
+        <input
+          id="value"
+          type="number"
+          min="0"
+          max="100"
+          value="0"
+          aria-label="更新百分比"
+        >
+      </label>
+
+      <button id="pause" type="button">暂停进度</button>
+      <button id="reset" type="button">重置</button>
+      <button id="fullscreen" type="button">全屏</button>
+      <button id="hide" type="button">隐藏</button>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const screen = document.getElementById("screen");
+      const controls = document.getElementById("controls");
+      const progress = document.getElementById("progress");
+      const value = document.getElementById("value");
+      const pauseButton = document.getElementById("pause");
+      const fullscreenButton = document.getElementById("fullscreen");
+
+      let percent = 0;
+      let playing = true;
+      let progressTimer;
+      let hideTimer;
+
+      function render() {
+        progress.textContent = percent;
+        value.value = percent;
+        pauseButton.textContent = playing ? "暂停进度" : "继续进度";
+      }
+
+      function schedule() {
+        clearTimeout(progressTimer);
+
+        if (!playing || percent >= 100) return;
+
+        // 特定百分比停留久一点，模拟真实更新的不匀速进度。
+        const delay = [27, 64, 91].includes(percent)
+          ? 42000
+          : 4500 + Math.random() * 8500;
+
+        progressTimer = setTimeout(() => {
+          percent = Math.min(100, percent + 1);
+          render();
+          schedule();
+        }, delay);
+      }
+
+      function toggleProgress() {
+        playing = !playing;
+        render();
+        schedule();
+      }
+
+      function showControls() {
+        controls.classList.add("visible");
+        clearTimeout(hideTimer);
+
+        hideTimer = setTimeout(() => {
+          if (!controls.contains(document.activeElement)) {
+            controls.classList.remove("visible");
+          }
+        }, 5000);
+      }
+
+      function hideControls() {
+        if (controls.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+        controls.classList.remove("visible");
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+          } else if (screen.requestFullscreen) {
+            await screen.requestFullscreen();
+          } else {
+            fullscreenButton.textContent = "浏览器不支持全屏";
+            showControls();
+          }
+        } catch {
+          fullscreenButton.textContent = "请用独立浏览器打开后重试";
+          showControls();
+        }
+      }
+
+      screen.addEventListener("click", (event) => {
+        if (!controls.contains(event.target)) {
+          showControls();
+        }
+      });
+
+      screen.addEventListener("dblclick", (event) => {
+        if (!controls.contains(event.target)) {
+          hideControls();
+          toggleFullscreen();
+        }
+      });
+
+      controls.addEventListener("pointerdown", () => {
+        clearTimeout(hideTimer);
+      });
+
+      pauseButton.addEventListener("click", toggleProgress);
+
+      document.getElementById("reset").addEventListener("click", () => {
+        percent = 0;
+        playing = true;
+        render();
+        schedule();
+      });
+
+      document.getElementById("hide").addEventListener(
+        "click",
+        hideControls
+      );
+
+      fullscreenButton.addEventListener("click", () => {
+        hideControls();
+        toggleFullscreen();
+      });
+
+      document.addEventListener("fullscreenchange", () => {
+        fullscreenButton.textContent = document.fullscreenElement
+          ? "退出全屏"
+          : "全屏";
+      });
+
+      value.addEventListener("change", () => {
+        percent = Math.max(
+          0,
+          Math.min(100, Math.round(Number(value.value) || 0))
+        );
+
+        render();
+        schedule();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (/INPUT|BUTTON/.test(event.target.tagName)) return;
+
+        switch (event.code) {
+          case "Space":
+            event.preventDefault();
+            toggleProgress();
+            break;
+
+          case "KeyF":
+            toggleFullscreen();
+            break;
+
+          case "KeyH":
+            if (controls.classList.contains("visible")) {
+              hideControls();
+            } else {
+              showControls();
+            }
+            break;
+
+          case "ArrowRight":
+          case "ArrowLeft":
+            event.preventDefault();
+
+            percent = Math.max(
+              0,
+              Math.min(
+                100,
+                percent + (event.code === "ArrowRight" ? 1 : -1)
+              )
+            );
+
+            render();
+            schedule();
+            break;
+
+          case "Escape":
+            hideControls();
+            break;
+        }
+      });
+
+      render();
+      schedule();
+    })();
+  </script>
+</body>
+</html>
